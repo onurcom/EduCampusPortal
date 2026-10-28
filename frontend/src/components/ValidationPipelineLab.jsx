@@ -3,22 +3,46 @@ import { z } from 'zod';
 
 const eventSchema = z.object({
   eventId: z.string().min(1, 'eventId boş olamaz.'),
-  email: z.string().email('E-posta biçimi geçersiz.'),
-  age: z.number().int('Yaş tam sayı olmalıdır.'),
-  customerId: z.string().min(1, 'customerId boş olamaz.')
+  sensor: z.string().min(1, 'sensör adı boş olamaz.'),
+  temperature: z.number('sıcaklık sayı olmalıdır.')
 });
 
-const knownCustomers = new Set(['C-100', 'C-101', 'C-102', 'C-103']);
-
 const initialEvents = [
-  { eventId: 'evt-101', email: 'ayse@example.com', age: 26, customerId: 'C-100' },
-  { eventId: 'evt-102', email: 'gecersiz-email', age: 31, customerId: 'C-101' },
-  { eventId: 'evt-103', email: 'mert@example.com', age: 148, customerId: 'C-102' },
-  { eventId: 'evt-104', email: 'ece@example.com', age: 35, customerId: 'C-999' },
-  { eventId: 'evt-101', email: 'can@example.com', age: 22, customerId: 'C-103' }
+  { eventId: 'evt-101', sensor: 'oda-1', temperature: 22.5 },
+  { eventId: 'evt-102', sensor: '', temperature: 20 },
+  { eventId: 'evt-103', sensor: 'sera-1', temperature: 145 },
+  { eventId: 'evt-104', sensor: 'depo-1', temperature: -80 },
+  { eventId: 'evt-101', sensor: 'oda-2', temperature: 19 }
 ];
 
+const validationExample = `import { z } from 'zod';
+
+const readingSchema = z.object({
+  sensor: z.string(),
+  temperature: z.number()
+});
+
+function checkReading(reading) {
+  // Önce alanların tipini kontrol et.
+  const result = readingSchema.safeParse(reading);
+  if (!result.success) {
+    return 'DLQ: veri biçimi hatalı';
+  }
+
+  // Sonra mantıklı bir sıcaklık aralığı kontrol et.
+  if (result.data.temperature < -50 || result.data.temperature > 100) {
+    return 'DLQ: sıcaklık aralık dışında';
+  }
+
+  return 'Ana akış: ölçüm kabul edildi';
+}
+
+const reading = { sensor: 'oda-1', temperature: 145 };
+console.log(checkReading(reading));
+// DLQ: sıcaklık aralık dışında`;
+
 function validateEvents(events) {
+  const startedAt = performance.now();
   const seenIds = new Set();
   const results = events.map((event) => {
     const issues = [];
@@ -28,13 +52,9 @@ function validateEvents(events) {
       syntax.error.issues.forEach((issue) => {
         issues.push({ category: 'Sözdizimsel', message: `${issue.path.join('.')}: ${issue.message}` });
       });
-    } else {
-      if (event.age < 13 || event.age > 120) {
-        issues.push({ category: 'Anlamsal', message: 'age 13 ile 120 arasında olmalıdır.' });
-      }
-      if (!knownCustomers.has(event.customerId)) {
-        issues.push({ category: 'Referans', message: `${event.customerId} müşteri tablosunda bulunamadı.` });
-      }
+    }
+    if (typeof event.temperature === 'number' && (event.temperature < -50 || event.temperature > 100)) {
+      issues.push({ category: 'Anlamsal', message: 'Sıcaklık -50 ile 100 arasında olmalıdır.' });
     }
 
     if (seenIds.has(event.eventId)) {
@@ -48,7 +68,8 @@ function validateEvents(events) {
   return {
     results,
     accepted: results.filter((item) => item.valid),
-    quarantined: results.filter((item) => !item.valid)
+    quarantined: results.filter((item) => !item.valid),
+    durationMs: performance.now() - startedAt
   };
 }
 
@@ -73,11 +94,8 @@ export function ValidationPipelineLab() {
         eventId: pipeline?.results.filter((result) => result.event.eventId === event.eventId).length > 1
           ? `${event.eventId}-retry`
           : event.eventId,
-        email: event.email.includes('@') && event.email.split('@')[1]?.includes('.')
-          ? event.email
-          : 'ogrenci@example.com',
-        age: event.age >= 13 && event.age <= 120 ? event.age : 30,
-        customerId: knownCustomers.has(event.customerId) ? event.customerId : 'C-100'
+        sensor: event.sensor.trim() ? event.sensor : 'bilinmeyen-sensor',
+        temperature: event.temperature >= -50 && event.temperature <= 100 ? event.temperature : 22
       };
     });
 
@@ -93,7 +111,11 @@ export function ValidationPipelineLab() {
   };
 
   const completeness = pipeline
-    ? Math.round((pipeline.results.filter((result) => result.event.email && result.event.customerId != null).length / pipeline.results.length) * 100)
+    ? Math.round((pipeline.results.filter(({ event }) => (
+      (typeof event.eventId === 'string' && Boolean(event.eventId.trim()))
+      && (typeof event.sensor === 'string' && Boolean(event.sensor.trim()))
+      && (typeof event.temperature === 'number' && Number.isFinite(event.temperature))
+    )).length / pipeline.results.length) * 100)
     : 100;
   const uniqueness = pipeline
     ? Math.round(((pipeline.results.length - pipeline.quarantined.filter((result) => result.issues.some((issue) => issue.category === 'Bütünlük')).length) / pipeline.results.length) * 100)
@@ -103,12 +125,12 @@ export function ValidationPipelineLab() {
   return (
     <div>
       <div style={headerStyle}>
-        <h2 style={{ margin: 0, fontSize: '18px', color: '#111827' }}>Hafta 5: Veri Geçerleme Mimarileri ve Hata Yönetimi</h2>
+        <h2 style={{ margin: 0, fontSize: '18px', color: '#111827' }}>Hafta 6: Veri Geçerleme Mimarileri ve Hata Yönetimi</h2>
         <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '13px', lineHeight: 1.5 }}>
-          Ham event’leri doğrulayın, geçerli kayıtları akışa alın ve sorunluları karantinadan düzeltip yeniden işleyin.
+          Ham event’leri sözdizimsel, anlamsal ve referans kurallarıyla doğrulayın; geçerlileri akışa alın,
+          sorunluları DLQ’da karantinaya alıp düzelttikten sonra yeniden işleyin.
         </p>
       </div>
-
       <div style={strategyBarStyle} role="group" aria-label="Doğrulama mimarisi">
         <span style={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>Mimari</span>
         <button type="button" aria-pressed={strategy === 'inline'} onClick={() => setStrategy('inline')} style={strategyButtonStyle(strategy === 'inline')}>
@@ -132,8 +154,9 @@ export function ValidationPipelineLab() {
 
       <div style={metricsGridStyle}>
         <Metric label="Completeness" value={`${completeness}%`} detail="Zorunlu alan doluluğu" />
-        <Metric label="Uniqueness" value={`${uniqueness}%`} detail="eventId tekilliği" />
+        <Metric label="Uniqueness" value={`${uniqueness}%`} detail="Ölçüm kimliği tekilliği" />
         <Metric label="Valid rate" value={`${validRate}%`} detail={pipeline ? `${pipeline.accepted.length}/${pipeline.results.length} kayıt geçti` : 'Henüz çalıştırılmadı'} />
+        <Metric label="Timeliness" value={pipeline ? `${pipeline.durationMs.toFixed(2)} ms` : '—'} detail="Demo doğrulama süresi" />
       </div>
 
       <div style={pipelineGridStyle}>
@@ -151,7 +174,7 @@ export function ValidationPipelineLab() {
                     <strong style={{ fontSize: '12px', color: '#0f172a' }}>{event.eventId}</strong>
                     {result && <span style={resultBadgeStyle(result.valid)}>{result.valid ? 'VALID' : 'QUARANTINE'}</span>}
                   </div>
-                  <div style={eventDataStyle}>{event.email} · age {String(event.age)} · {event.customerId}</div>
+                  <div style={eventDataStyle}>Sensör: {event.sensor || '(boş)'} · Sıcaklık: {String(event.temperature)}°C</div>
                   {result?.issues.map((issue, issueIndex) => (
                     <div key={`${issue.category}-${issueIndex}`} style={issueStyle}>
                       <strong>{issue.category}:</strong> {issue.message}
@@ -174,7 +197,7 @@ export function ValidationPipelineLab() {
               <div style={listHeadingStyle}>Geçerli veri deposu</div>
               {pipeline.accepted.map(({ event }, index) => (
                 <div key={`${event.eventId}-${index}`} style={acceptedRowStyle}>
-                  {event.eventId} <span style={{ color: '#64748b' }}>→ {event.customerId}</span>
+                  {event.eventId} <span style={{ color: '#64748b' }}>→ {event.sensor}: {event.temperature}°C</span>
                 </div>
               ))}
             </div>
@@ -195,16 +218,6 @@ export function ValidationPipelineLab() {
           {pipeline?.quarantined.length === 0 && pipeline && <div style={acceptedRowStyle}>Karantinada kayıt yok.</div>}
         </section>
       </div>
-
-      <section style={{ ...panelStyle, marginTop: '12px' }}>
-        <h3 style={panelTitleStyle}>Kural katmanları</h3>
-        <div style={ruleGridStyle}>
-          <Rule title="Sözdizimsel" detail="Zod şeması: tip, zorunluluk ve e-posta biçimi." />
-          <Rule title="Anlamsal" detail="İş kuralı: yaş 13–120 aralığında olmalı." />
-          <Rule title="Referans & bütünlük" detail="customerId referans tablosunda bulunmalı; eventId tekil olmalı." />
-        </div>
-      </section>
-
       <p style={noteStyle}>
         Demo verileri yereldir ve gerçek bir veri ambarına gönderilmez. Üretim sisteminde şema doğrulaması, yetki ve veri yönlendirme kontrolleri sunucu tarafında uygulanmalıdır.
       </p>
@@ -249,6 +262,7 @@ const resultBadgeStyle = (valid) => ({ padding: '2px 5px', borderRadius: '3px', 
 const eventDataStyle = { marginTop: '4px', color: '#475569', fontFamily: 'monospace', fontSize: '10px', overflowWrap: 'anywhere' };
 const issueStyle = { marginTop: '4px', color: '#991b1b', fontSize: '10px', lineHeight: 1.4 };
 const emptyStyle = { margin: 0, color: '#64748b', fontSize: '11px', lineHeight: 1.5 };
+const codeExampleStyle = { margin: '8px 0 0', padding: '10px', overflowX: 'auto', borderRadius: '5px', backgroundColor: '#0f172a', color: '#e2e8f0', fontSize: '11px', lineHeight: 1.5 };
 const listHeadingStyle = { marginBottom: '6px', color: '#334155', fontSize: '11px', fontWeight: 700 };
 const acceptedRowStyle = { marginBottom: '5px', padding: '7px', borderRadius: '4px', backgroundColor: '#f0fdf4', color: '#166534', fontFamily: 'monospace', fontSize: '10px', overflowWrap: 'anywhere' };
 const quarantineRowStyle = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginBottom: '5px', padding: '7px', border: '1px solid #fecaca', borderRadius: '4px', backgroundColor: '#fff7f7' };
