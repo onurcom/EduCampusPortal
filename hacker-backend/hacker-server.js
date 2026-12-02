@@ -36,6 +36,20 @@ const demoRecords = {
     event: 'simulated-session-exposure',
     data: { account: 'demo-user', session: 'SIMULATED_SESSION_NOT_VALID' }
   },
+  'file-upload': {
+    event: 'simulated-unrestricted-file-upload',
+    data: {
+      file: 'shell.php.jpg',
+      declaredMime: 'image/jpeg',
+      magicBytes: '47 49 46 38',
+      storedPath: '/public/uploads/shell.php.jpg',
+      note: 'Eğitim için sentetik dosya yükleme kanıtı'
+    }
+  },
+  'csrf': {
+    event: 'simulated-csrf-action',
+    data: { targetAccount: 'xxx', amount: 500, note: 'Eğitim için sentetik CSRF kaydı' }
+  },
   http: {
     event: 'simulated-plaintext-request',
     data: { user: 'ogrenci', password: 'ornek123', note: 'Eğitim için sentetik veri' }

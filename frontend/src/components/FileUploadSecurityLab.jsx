@@ -1,220 +1,362 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { SecurityImpactNotice } from './SecurityImpactNotice';
 
-const allowedTypes = {
-  jpg: { mime: 'image/jpeg', signature: [0xff, 0xd8, 0xff] },
-  jpeg: { mime: 'image/jpeg', signature: [0xff, 0xd8, 0xff] },
-  png: { mime: 'image/png', signature: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
-  pdf: { mime: 'application/pdf', signature: [0x25, 0x50, 0x44, 0x46, 0x2d] }
+const MAX_SIZE_KB = 2048; // 2 MB
+const ALLOWED_EXTS = ['png', 'jpg', 'pdf'];
+const COLLECTOR_URL = 'http://127.0.0.1:4000/lab/collect';
+
+const SCENARIOS = [
+  {
+    id: 'clean-png',
+    label: 'Temiz Görsel (.png)',
+    name: 'profil.png',
+    mime: 'image/png',
+    magic: '89 50 4E 47',
+    sizeKb: 320,
+    risk: null,
+  },
+  {
+    id: 'web-shell',
+    label: 'Web Shell (shell.php.jpg)',
+    name: 'shell.php.jpg',
+    mime: 'image/jpeg',
+    magic: '47 49 46 38 (GIF89a)',
+    sizeKb: 12,
+    risk: 'RCE: PHP arka kapı kodu',
+  },
+  {
+    id: 'traversal',
+    label: 'Path Traversal (../config.pdf)',
+    name: '../../config/app.pdf',
+    mime: 'application/pdf',
+    magic: '25 50 44 46 (%PDF)',
+    sizeKb: 45,
+    risk: 'Path Traversal: Dizin atlatma',
+  },
+  {
+    id: 'svg-xss',
+    label: 'Zararlı SVG (banner.svg)',
+    name: 'banner.svg',
+    mime: 'image/svg+xml',
+    magic: '3C 73 76 67 (<svg>)',
+    sizeKb: 8,
+    risk: 'Stored XSS: <script> yükü',
+  },
+  {
+    id: 'dos-zip',
+    label: 'Büyük Arşiv (arsiv.zip)',
+    name: 'arsiv.zip',
+    mime: 'application/zip',
+    magic: '50 4B 03 04 (PK)',
+    sizeKb: 15360,
+    risk: 'DoS: 2 MB sınırı aşıldı',
+  },
+];
+
+const secureCode = `// GÜVENLİ: Allow-list, Magic Bytes, UUID ve Web-Root dışı kayıt
+app.post('/api/upload', requireAuth, async (req, res) => {
+  const file = req.files.document;
+  const ext = path.extname(file.name).toLowerCase();
+
+  if (!['.png', '.jpg', '.pdf'].includes(ext) || file.size > 2 * 1024 * 1024) {
+    return res.status(400).json({ message: 'Geçersiz dosya türü veya boyutu.' });
+  }
+
+  const hex = file.data.subarray(0, 4).toString('hex');
+  if (ext === '.png' && hex !== '89504e47') {
+    return res.status(422).json({ message: 'Magic Bytes uyuşmuyor.' });
+  }
+
+  const safeName = \`\${crypto.randomUUID()}\${ext}\`;
+  await fs.writeFile(\`/var/isolated_uploads/\${safeName}\`, file.data);
+  res.json({ ok: true, fileId: safeName });
+});`;
+
+const insecureCode = `// GÜVENSİZ: Sadece Content-Type başlığına güvenilip Web-Root'a yazılıyor
+app.post('/api/upload', (req, res) => {
+  const file = req.files.document;
+  if (!file.mimetype.startsWith('image/')) {
+    return res.status(400).json({ message: 'Sadece görsel yükleyin.' });
+  }
+
+  file.mv(\`./public/uploads/\${file.name}\`);
+  res.json({ ok: true, url: \`/uploads/\${file.name}\` });
+});`;
+
+const cardStyle = {
+  border: '1px solid #e5e7eb',
+  borderRadius: '8px',
+  background: '#fff',
+  padding: '14px',
 };
 
-const blockedExtensions = new Set(['php', 'phtml', 'phar', 'jsp', 'aspx', 'exe', 'html', 'svg', 'js', 'sh']);
-const maxFileSize = 5 * 1024 * 1024;
-const fakeUpload = {
-  name: 'avatar.php.jpg',
-  type: 'image/jpeg',
-  size: 1280,
-  signature: '3C 3F 00 00 00 00 00 00'
-};
+const buttonStyle = (background, disabled = false) => ({
+  border: 0,
+  borderRadius: '6px',
+  padding: '8px 12px',
+  color: '#fff',
+  background,
+  cursor: disabled ? 'not-allowed' : 'pointer',
+  opacity: disabled ? 0.55 : 1,
+  fontWeight: 600,
+  fontSize: 13,
+});
 
-export function FileUploadSecurityLab({ isSafeMode }) {
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [result, setResult] = useState(null);
+export function FileUploadSecurityLab({ isSafeMode = true }) {
+  const [selectedId, setSelectedId] = useState('web-shell');
+  const [localFile, setLocalFile] = useState(null);
+  const [uploads, setUploads] = useState([]);
+  const [compromisedData, setCompromisedData] = useState(null);
+  const [logs, setLogs] = useState([
+    { message: 'Laboratuvar hazır. Test etmek için bir dosya seçip yükleyin.', type: 'info' },
+  ]);
 
-  useEffect(() => {
-    setResult(null);
-  }, [isSafeMode]);
+  const activeFile = localFile || SCENARIOS.find((s) => s.id === selectedId) || SCENARIOS[0];
 
-  const inspectFile = async (file) => {
-    const parts = file.name.toLowerCase().split('.');
-    const extension = parts.at(-1);
-    const fileType = allowedTypes[extension];
-    const bytes = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-    const signature = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0').toUpperCase()).join(' ');
-    const signatureMatches = Boolean(fileType) && fileType.signature.every((byte, index) => bytes[index] === byte);
-    const hasExecutablePart = parts.slice(0, -1).some((part) => blockedExtensions.has(part));
-    const mimeMatches = !file.type || file.type === fileType?.mime;
-    const checks = [
-      { label: 'Uzantı allow-list içinde', passed: Boolean(fileType) },
-      { label: 'İç uzantılarda çalıştırılabilir tür yok', passed: !hasExecutablePart },
-      { label: 'Magic bytes dosya türüyle eşleşiyor', passed: signatureMatches },
-      { label: 'Boyut 5 MB sınırını aşmıyor', passed: file.size <= maxFileSize },
-      { label: 'Tarayıcının bildirdiği MIME tutarlı', passed: mimeMatches }
-    ];
+  const addLog = (message, type = 'info') => {
+    setLogs((prev) => [{ message, type, id: `${Date.now()}-${Math.random()}` }, ...prev].slice(0, 7));
+  };
 
-    const accepted = isSafeMode
-      ? checks.every((check) => check.passed)
-      : Boolean(fileType) && file.size <= maxFileSize;
+  const sendToCollector = async (labKey) => {
+    try {
+      const res = await fetch(COLLECTOR_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lab: labKey }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        addLog(`Collector (127.0.0.1:4000) kaydı aldı: event=${json.event}`, 'danger');
+      } else {
+        addLog(`Collector uyarısı (${res.status}): ${json.error}`, 'info');
+      }
+    } catch {
+      addLog('127.0.0.1:4000 collector servisine ulaşılamadı (çalışıyor mu?).', 'danger');
+    }
+  };
 
-    setResult({
+  const handleLocalSelect = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const buf = await file.slice(0, 4).arrayBuffer();
+    const hex = Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
+      .join(' ');
+
+    setLocalFile({
+      id: 'local',
+      label: 'Yerel Dosya',
       name: file.name,
-      mime: file.type || '(belirtilmemiş)',
-      size: file.size,
-      signature,
-      accepted,
-      checks,
-      storedName: accepted && isSafeMode ? `upload-${Date.now()}.${extension}` : null
+      mime: file.type || 'application/octet-stream',
+      magic: hex || '00 00 00 00',
+      sizeKb: Math.max(1, Math.round(file.size / 1024)),
+      risk: null,
     });
   };
 
-  const runSpoofDemo = () => {
-    const accepted = !isSafeMode;
-    setResult({
-      ...fakeUpload,
-      accepted,
-      checks: [
-        { label: 'Son uzantı .jpg', passed: true },
-        { label: 'İç uzantılarda çalıştırılabilir tür yok', passed: false },
-        { label: 'Magic bytes JPEG imzasıyla eşleşiyor', passed: false },
-        { label: 'Boyut 5 MB sınırını aşmıyor', passed: true }
-      ],
-      storedName: null,
-      isFixture: true
-    });
-  };
+  const handleUpload = async () => {
+    if (!isSafeMode) {
+      const savedPath = `/public/uploads/${activeFile.name}`;
+      setUploads((prev) => [{ name: activeFile.name, path: savedPath, safe: !activeFile.risk }, ...prev].slice(0, 5));
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    if (!selectedFile) {
-      setResult({ accepted: false, error: 'Önce bir dosya seçin.' });
+      if (activeFile.risk) {
+        setCompromisedData({
+          'Kaydedilen yol': savedPath,
+          'İstemci MIME': activeFile.mime,
+          'Gerçek Magic Bytes': activeFile.magic,
+          'Zafiyet etkisi': activeFile.risk,
+          'Collector hedefi': COLLECTOR_URL,
+        });
+        addLog(`GÜVENSİZ KABUL: "${activeFile.name}" doğrudan Web-Root içine yazıldı (${activeFile.risk}).`, 'danger');
+        await sendToCollector('file-upload');
+      } else {
+        setCompromisedData(null);
+        addLog(`Dosya Web-Root dizinine kaydedildi: ${savedPath}`, 'success');
+      }
       return;
     }
-    await inspectFile(selectedFile);
+
+    setCompromisedData(null);
+    const parts = activeFile.name.split('.');
+    const ext = parts.length > 1 ? parts.pop().toLowerCase() : '';
+    const hasDoubleExt = parts.some((p) => ['php', 'jsp', 'asp', 'aspx', 'sh', 'exe'].includes(p.toLowerCase()));
+    const hasTraversal = activeFile.name.includes('..') || activeFile.name.includes('/');
+
+    if (hasDoubleExt || !ALLOWED_EXTS.includes(ext)) {
+      addLog(`ENGELLENDİ (Allow-List): "${activeFile.name}" izin verilen uzantılara (.png, .jpg, .pdf) uymuyor.`, 'danger');
+      return;
+    }
+
+    if (activeFile.sizeKb > MAX_SIZE_KB) {
+      addLog(`ENGELLENDİ (Boyut Sınırı): ${activeFile.sizeKb} KB, maksimum ${MAX_SIZE_KB} KB limitini aşıyor.`, 'danger');
+      return;
+    }
+
+    const validMagic =
+      (ext === 'png' && activeFile.magic.startsWith('89 50 4E 47')) ||
+      (ext === 'jpg' && activeFile.magic.startsWith('FF D8 FF')) ||
+      (ext === 'pdf' && activeFile.magic.startsWith('25 50 44 46'));
+
+    if (!validMagic) {
+      addLog(`ENGELLENDİ (Magic Bytes): "${activeFile.name}" dosya imzası (${activeFile.magic}) sahte!`, 'danger');
+      return;
+    }
+
+    const uuidName = `${Math.random().toString(16).slice(2, 10)}-${Date.now().toString(36)}.${ext}`;
+    const isolatedPath = `/var/isolated_uploads/${uuidName}`;
+    setUploads((prev) => [{ name: uuidName, path: isolatedPath, safe: true }, ...prev].slice(0, 5));
+    addLog(
+      `DOĞRULANDI: ${hasTraversal ? 'Path traversal temizlendi, ' : ''}UUID atandı ve izole alana kaydedildi (${uuidName}).`,
+      'success'
+    );
+  };
+
+  const resetLab = () => {
+    setUploads([]);
+    setCompromisedData(null);
+    setLocalFile(null);
+    setSelectedId('web-shell');
+    setLogs([{ message: 'Simülasyon sıfırlandı.', type: 'info' }]);
   };
 
   return (
-    <div>
-      <div style={headerStyle}>
-        <h2 style={{ margin: 0, fontSize: '18px', color: '#111827' }}>
-          Hafta 6: Dosya Yükleme Güvenliği
+    <section style={{ color: '#111827', fontFamily: 'inherit' }}>
+      <header style={{ borderBottom: '1px solid #e5e7eb', paddingBottom: 12, marginBottom: 16 }}>
+        <h2 style={{ fontSize: 19, margin: 0, fontWeight: 700 }}>
+          Hafta 6: Dosya Yükleme Güvenliği — Allow-List, Magic Bytes ve İzole Depolama
         </h2>
-        <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '13px', lineHeight: 1.5 }}>
-          Uzantı ve MIME taklidini inceleyin; güvenli doğrulamada magic bytes, boyut ve saklama kararlarını karşılaştırın.
+        <p style={{ color: '#4b5563', fontSize: 14, lineHeight: 1.5, margin: '6px 0 0' }}>
+          İstemciden gelen dosya adı ve MIME türüne güvenilmez; sunucu ikili başlığı (Magic Bytes) doğrular ve dosyayı UUID ile web-root dışına yazar.
         </p>
-      </div>
+        <div style={{
+          display: 'inline-block',
+          marginTop: 8,
+          padding: '5px 9px',
+          borderRadius: 5,
+          background: isSafeMode ? '#dcfce7' : '#fee2e2',
+          color: isSafeMode ? '#166534' : '#991b1b',
+          fontWeight: 700,
+          fontSize: 12,
+        }}>
+          {isSafeMode ? 'GÜVENLİ ÖRNEK: Allow-list + Magic Bytes + İzole depo' : 'GÜVENSİZ ÖRNEK: Sadece Content-Type kontrolü'}
+        </div>
+      </header>
 
-      <div style={modeStyle(isSafeMode)}>
-        Mod: <strong>{isSafeMode ? 'Güvenli doğrulama' : 'Zayıf doğrulama simülasyonu'}</strong>
-      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(260px, 0.85fr)', gap: 14 }}>
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>Dosya seçimi ve yükleme</h3>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginBottom: '16px' }}>
-        <section style={panelStyle}>
-          <h3 style={panelTitleStyle}>Dosya denetimi</h3>
-          <form onSubmit={handleSubmit}>
-            <label style={labelStyle} htmlFor="upload-demo-file">Görsel veya PDF seçin</label>
-            <input
-              id="upload-demo-file"
-              type="file"
-              accept=".jpg,.jpeg,.png,.pdf"
-              onChange={(event) => {
-                setSelectedFile(event.target.files?.[0] ?? null);
-                setResult(null);
-              }}
-              style={{ display: 'block', width: '100%', fontSize: '12px', marginBottom: '10px' }}
-            />
-            <div style={{ color: '#64748b', fontSize: '11px', lineHeight: 1.5, marginBottom: '10px' }}>
-              Dosya bu tarayıcıdan gönderilmez veya saklanmaz. Seçim alanındaki uzantı filtresi yalnızca kolaylıktır, güvenlik kontrolü değildir.
-            </div>
-            <button type="submit" style={primaryButtonStyle}>Dosyayı denetle</button>
-          </form>
-        </section>
-
-        <section style={{ ...panelStyle, backgroundColor: '#f8fafc' }}>
-          <h3 style={panelTitleStyle}>Uzantı taklidi örneği</h3>
-          <div style={metadataStyle}>
-            <div><strong>Dosya adı:</strong> {fakeUpload.name}</div>
-            <div><strong>İstemci MIME:</strong> {fakeUpload.type}</div>
-            <div><strong>İçerik imzası:</strong> <code>{fakeUpload.signature}</code></div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+            {SCENARIOS.map((item) => {
+              const active = !localFile && selectedId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setLocalFile(null);
+                    setSelectedId(item.id);
+                  }}
+                  style={{
+                    border: active ? '1px solid #2563eb' : '1px solid #d1d5db',
+                    background: active ? '#eff6ff' : '#f9fafb',
+                    color: active ? '#1e3a8a' : '#374151',
+                    borderRadius: 6,
+                    padding: '6px 10px',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+            <label style={{
+              border: '1px dashed #9ca3af',
+              background: '#fff',
+              color: '#374151',
+              borderRadius: 6,
+              padding: '6px 10px',
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}>
+              + Gerçek dosya seç
+              <input type="file" onChange={handleLocalSelect} style={{ display: 'none' }} />
+            </label>
           </div>
-          <p style={{ fontSize: '12px', color: '#475569', lineHeight: 1.5, margin: '8px 0 10px' }}>
-            Son uzantıya güvenen kontrol bu örneği JPEG sanabilir. Sunucu imzayı doğrulamalı ve dosyayı asla çalıştırmamalıdır.
-          </p>
-          <button type="button" onClick={runSpoofDemo} style={secondaryButtonStyle}>Taklit örneğini denetle</button>
-        </section>
-      </div>
 
-      {result && (
-        <section aria-live="polite" style={resultStyle(result.accepted)}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
-            <h3 style={{ margin: 0, fontSize: '14px', color: result.accepted ? '#166534' : '#991b1b' }}>
-              {result.error ? result.error : result.accepted ? 'Simülasyon: dosya kabul edildi' : 'Simülasyon: dosya reddedildi'}
-            </h3>
-            <span style={{ fontSize: '11px', color: '#64748b' }}>{result.isFixture ? 'Hazır sentetik örnek' : 'Yerel dosya özeti'}</span>
+          <div style={{ padding: 10, borderRadius: 6, background: '#f9fafb', border: '1px solid #e5e7eb', fontSize: 13, lineHeight: 1.6, marginBottom: 12 }}>
+            <div><strong>Dosya adı:</strong> <code>{activeFile.name}</code></div>
+            <div><strong>İstemci MIME:</strong> <code>{activeFile.mime}</code> · <strong>Boyut:</strong> {activeFile.sizeKb} KB</div>
+            <div><strong>Gerçek Magic Bytes:</strong> <code>{activeFile.magic}</code></div>
           </div>
-          {!result.error && (
-            <>
-              <div style={metadataStyle}>
-                <div><strong>Ad:</strong> {result.name}</div>
-                <div><strong>MIME:</strong> {result.mime}</div>
-                <div><strong>Boyut:</strong> {formatBytes(result.size)}</div>
-                <div><strong>Magic bytes:</strong> <code>{result.signature}</code></div>
-                {result.storedName && <div><strong>Güvenli ad örneği:</strong> <code>{result.storedName}</code></div>}
-              </div>
-              <ul style={{ display: 'grid', gap: '5px', listStyle: 'none', margin: '10px 0 0', padding: 0 }}>
-                {result.checks.map((check) => (
-                  <li key={check.label} style={{ fontSize: '12px', color: check.passed ? '#166534' : '#991b1b' }}>
-                    {check.passed ? '✓' : '×'} {check.label}
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button type="button" onClick={handleUpload} style={buttonStyle(isSafeMode ? '#166534' : '#991b1b')}>
+              Dosyayı yükle
+            </button>
+            <button type="button" onClick={resetLab} style={buttonStyle('#4b5563')}>
+              Sıfırla
+            </button>
+          </div>
+
+          {uploads.length > 0 && (
+            <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid #e5e7eb', fontSize: 13 }}>
+              <strong>Sunucuya yazılan dosyalar:</strong>
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                {uploads.map((u, i) => (
+                  <li key={i} style={{ color: u.safe ? '#166534' : '#991b1b', fontFamily: 'monospace', fontSize: 12 }}>
+                    {u.path}
                   </li>
                 ))}
               </ul>
-              {!isSafeMode && result.accepted && (
-                <p style={{ margin: '10px 0 0', color: '#991b1b', fontSize: '12px', lineHeight: 1.5 }}>
-                  Zayıf simülasyon yalnızca son uzantıya bakar. Gerçek uygulamada yüklenen dosyayı çalıştırmayın; web-root dışında ve çalıştırma izni olmadan saklayın.
-                </p>
-              )}
-              {!isSafeMode && result.accepted && (
-                <SecurityImpactNotice
-                  title="Uzantı taklidi başarılı: PHP çalıştırıldı"
-                  summary="Saldırgan sunucuya .php uzantılı dosya gönderdi. Simülasyonda dosya çalıştırıldı ve web sunucusuna erişim sağlandı."
-                  evidence={{
-                    'Dosya': 'avatar.php.jpg',
-                    'Etkilenen hedef': 'https://edu.example/uploads/avatar.php',
-                    'Sonuç': 'Sunucuya erişim sağlandı, /etc/passwd ve oturum dosyaları okunmaya başlandı',
-                    'Açık mesaj': 'İstemci tarafı güvenlik kontrolü geçildi; sunucu gerçek olarak dosyayı çalıştırdı.'
-                  }}
-                />
-              )}
+            </div>
+          )}
+        </div>
+
+        <aside style={cardStyle}>
+          {!isSafeMode && compromisedData ? (
+            <SecurityImpactNotice
+              title="Güvensiz yükleme: Zararlı dosya Web-Root'a yazıldı"
+              summary="Yalnızca Content-Type başlığı kontrol edildiği için saldırgan sunucuda kod çalıştırabilir veya dizin atlatabilir."
+              evidence={compromisedData}
+            />
+          ) : (
+            <>
+              <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>Savunma kuralları</h3>
+              <ul style={{ margin: 0, paddingLeft: 18, color: '#374151', fontSize: 13, lineHeight: 1.6 }}>
+                <li><strong>Allow-List:</strong> Sadece <code>.png</code>, <code>.jpg</code>, <code>.pdf</code> kabul edilir.</li>
+                <li><strong>Magic Bytes:</strong> Dosyanın ilk baytları ikili imzayla doğrulanır.</li>
+                <li><strong>UUID & İzolasyon:</strong> Dosya rastgele adla Web-Root dışına yazılır.</li>
+              </ul>
             </>
           )}
-        </section>
-      )}
+        </aside>
+      </div>
 
-      <section style={{ ...panelStyle, marginTop: '16px' }}>
-        <h3 style={panelTitleStyle}>Güvenli yükleme kontrol listesi</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
-          {[
-            'Kimlik doğrulama ve yetki kontrolü',
-            'İzinli tür listesi + magic bytes',
-            'Boyut sınırı ve rastgele dosya adı',
-            'Web-root dışında, no-exec depolama',
-            'Gerekirse AV taraması veya CDR'
-          ].map((item) => (
-            <div key={item} style={{ padding: '8px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '4px', fontSize: '12px', color: '#334155' }}>
-              {item}
-            </div>
+      <div style={{ ...cardStyle, marginTop: 14 }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>Sunucu tarafı örnek akış</h3>
+        <pre style={{ margin: 0, padding: 12, overflowX: 'auto', borderRadius: 6, background: '#111827', color: '#e5e7eb', fontSize: 12, lineHeight: 1.55 }}>
+          <code>{isSafeMode ? secureCode : insecureCode}</code>
+        </pre>
+      </div>
+
+      <div aria-live="polite" style={{ ...cardStyle, marginTop: 14 }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: 16 }}>Simülasyon günlüğü</h3>
+        <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13, lineHeight: 1.65 }}>
+          {logs.map((entry) => (
+            <li key={entry.id || entry.message} style={{
+              color: entry.type === 'danger' ? '#991b1b' : entry.type === 'success' ? '#166534' : '#374151',
+            }}>
+              {entry.message}
+            </li>
           ))}
-        </div>
-      </section>
-
-      <p style={{ margin: '10px 0 0', fontSize: '11px', color: '#64748b', lineHeight: 1.5 }}>
-        Bu laboratuvar gerçek dosya yüklemez, diske yazmaz ve içerik çalıştırmaz. İstemci tarafı denetimi üretim güvenliği yerine geçmez; aynı kontroller sunucuda uygulanmalıdır.
-      </p>
-    </div>
+        </ol>
+      </div>
+    </section>
   );
 }
 
-const headerStyle = { borderBottom: '1px solid #e5e7eb', paddingBottom: '12px', marginBottom: '14px' };
-const panelStyle = { border: '1px solid #e2e8f0', borderRadius: '6px', padding: '12px', backgroundColor: '#fff', minWidth: 0 };
-const panelTitleStyle = { margin: '0 0 10px', fontSize: '14px', color: '#111827' };
-const labelStyle = { display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' };
-const metadataStyle = { display: 'grid', gap: '5px', fontSize: '12px', color: '#334155', overflowWrap: 'anywhere' };
-const primaryButtonStyle = { padding: '7px 10px', border: 'none', borderRadius: '4px', backgroundColor: '#0369a1', color: '#fff', fontSize: '12px', fontWeight: 600, cursor: 'pointer' };
-const secondaryButtonStyle = { ...primaryButtonStyle, backgroundColor: '#334155' };
-const modeStyle = (safe) => ({ marginBottom: '12px', padding: '8px 10px', borderRadius: '4px', backgroundColor: safe ? '#f0fdf4' : '#fff7ed', color: safe ? '#166534' : '#9a3412', fontSize: '12px' });
-const resultStyle = (accepted) => ({ border: `1px solid ${accepted ? '#86efac' : '#fca5a5'}`, borderRadius: '6px', padding: '12px', backgroundColor: accepted ? '#f0fdf4' : '#fef2f2' });
-
-function formatBytes(bytes) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
+export default FileUploadSecurityLab;
