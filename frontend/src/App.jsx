@@ -200,17 +200,17 @@ export default function App() {
       if (validationWeek === 5) {
         return {
           courseName,
-          weekText: 'Hafta 5 - Veri Geçerleme Mimarileri ve Hata Yönetimi',
-          componentName: 'ValidationPipelineLab', 
-          filePath: 'src/components/ValidationPipelineLab.jsx'
+          weekText: 'Hafta 5 - WebSocket ve SSE ile Gerçek Zamanlı Veri Akışı',
+          componentName: 'RealtimeDataStreamLab',
+          filePath: 'src/components/RealtimeDataStreamLab.jsx'
         };
       }
       if (validationWeek === 6) {
         return {
           courseName,
           weekText: 'Hafta 6 - Veri Geçerleme Mimarileri ve Hata Yönetimi',
-          componentName: 'DataCleansingEnrichmentLab',
-          filePath: 'src/components/DataCleansingEnrichmentLab.jsx'
+          componentName: 'ValidationPipelineLab',
+          filePath: 'src/components/ValidationPipelineLab.jsx'
         };
       }
       
