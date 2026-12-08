@@ -225,23 +225,23 @@ export default function App() {
       if (validationWeek === 8) {
         return {
           courseName,
-          weekText: 'Hafta 8 - WebSocket ve SSE ile Gerçek Zamanlı Veri Akışı',
-          componentName: 'RealtimeStreamsLab',
-          filePath: 'src/components/RealtimeStreamsLab.jsx'
+          weekText: 'Hafta 8 - GraphQL Entegrasyonu ve Zod ile Yanıt Doğrulaması',
+          componentName: 'GraphQLZodLab',
+          filePath: 'src/components/GraphQLZodLab.jsx'
         };
       }
       if (validationWeek === 9) {
         return {
           courseName,
-          weekText: 'Hafta 9 - GraphQL Entegrasyonu ve Zod ile Yanıt Doğrulaması',
-          componentName: 'GraphQLZodLab',
-          filePath: 'src/components/GraphQLZodLab.jsx'
+          weekText: 'Hafta 9 - Büyük Projelerde Şema Yönetimi, z.infer ve Final Projesi',
+          componentName: 'SchemaArchitectureLab',
+          filePath: 'src/components/SchemaArchitectureLab.jsx'
         };
       }
       if (validationWeek === 10) {
         return {
           courseName,
-          weekText: 'Hafta 10 - Büyük Projelerde Şema Yönetimi, z.infer ve Final Projesi',
+          weekText: 'Hafta 10 - Boş',
           componentName: 'SchemaArchitectureLab',
           filePath: 'src/components/SchemaArchitectureLab.jsx'
         };
