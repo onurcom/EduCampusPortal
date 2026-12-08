@@ -133,33 +133,6 @@ export default function App() {
           filePath: 'src/components/SqlInjectionLab.jsx'
         };
       }
-
-      if (securityWeek === 8) {
-        return {
-          courseName,
-          weekText: `${weekText} - Yetkilendirme, Erişim Kontrolü & Oturum Yönetimi`,
-          componentName: 'AuthorizationSessionLab',
-          filePath: 'src/components/AuthorizationSessionLab.jsx'
-        };
-      }
-
-      if (securityWeek === 9) {
-        return {
-          courseName,
-          weekText: `${weekText} - Kimlik Doğrulama Zafiyetleri & Parola Güvenliği`,
-          componentName: 'PasswordSecurityLab',
-          filePath: 'src/components/PasswordSecurityLab.jsx'
-        };
-      }
-
-      if (securityWeek === 10) {
-        return {
-          courseName,
-          weekText: `${weekText} - Güvenlik Testleri & Zafiyet Analizi`,
-          componentName: 'SecurityTestingLab',
-          filePath: 'src/components/SecurityTestingLab.jsx'
-        };
-      }
     }
 
     if (selectedCourse === 'data-validation') {
@@ -220,30 +193,6 @@ export default function App() {
           weekText: 'Hafta 7 - Veri Depolama, Veri Ambarı ve Lakehouse Mimarileri',
           componentName: 'DataStorageArchitectureLab',
           filePath: 'src/components/DataStorageArchitectureLab.jsx'
-        };
-      }
-      if (validationWeek === 8) {
-        return {
-          courseName,
-          weekText: 'Hafta 8 - GraphQL Entegrasyonu ve Zod ile Yanıt Doğrulaması',
-          componentName: 'GraphQLZodLab',
-          filePath: 'src/components/GraphQLZodLab.jsx'
-        };
-      }
-      if (validationWeek === 9) {
-        return {
-          courseName,
-          weekText: 'Hafta 9 - Büyük Projelerde Şema Yönetimi, z.infer ve Final Projesi',
-          componentName: 'SchemaArchitectureLab',
-          filePath: 'src/components/SchemaArchitectureLab.jsx'
-        };
-      }
-      if (validationWeek === 10) {
-        return {
-          courseName,
-          weekText: 'Hafta 10 - Boş',
-          componentName: 'SchemaArchitectureLab',
-          filePath: 'src/components/SchemaArchitectureLab.jsx'
         };
       }
     }
@@ -391,24 +340,7 @@ export default function App() {
                 >
                   Hafta 7: SQL Injection & NoSQL Injection
                 </button>
-                <button
-                  onClick={() => setSecurityWeek(8)}
-                  style={navButtonStyle(securityWeek === 8)}
-                >
-                  Hafta 8: Yetkilendirme & Oturum Yönetimi
-                </button>
-                <button
-                  onClick={() => setSecurityWeek(9)}
-                  style={navButtonStyle(securityWeek === 9)}
-                >
-                  Hafta 9: Kimlik Doğrulama & Parola Güvenliği
-                </button>
-                <button
-                  onClick={() => setSecurityWeek(10)}
-                  style={navButtonStyle(securityWeek === 10)}
-                >
-                  Hafta 10: Güvenlik Testleri & Zafiyet Analizi
-                </button>
+                
               </div>
             </div>
 
@@ -481,14 +413,7 @@ export default function App() {
             {/* HAFTA 7 LABS */}
             {securityWeek === 7 && <SqlInjectionLab isSafeMode={isSafeMode} />}
 
-            {/* HAFTA 8 LABS */}
-            {securityWeek === 8 && <AuthorizationSessionLab isSafeMode={isSafeMode} />}
-
-            {/* HAFTA 9 LABS */}
-            {securityWeek === 9 && <PasswordSecurityLab isSafeMode={isSafeMode} />}
-
-            {/* HAFTA 10 LABS */}
-            {securityWeek === 10 && <SecurityTestingLab />}
+        
           </div>
         )}
 
@@ -526,7 +451,13 @@ export default function App() {
                   onClick={() => setValidationWeek(5)}
                   style={navButtonStyle(validationWeek === 5)}
                 >
-                  Hafta 5: Validation Pipeline & DLQ
+                  Hafta 5: WebSocket ve SSE ile Gerçek Zamanlı Veri Akışı
+                </button>
+                <button
+                  onClick={() => setValidationWeek(6)}
+                  style={navButtonStyle(validationWeek === 6)}
+                >
+                  Hafta 6: Validation Pipeline & DLQ
                 </button>
                 <button
                   onClick={() => setValidationWeek(7)}
@@ -540,18 +471,7 @@ export default function App() {
                 >
                   Hafta 8: WebSocket & SSE Akışları
                 </button>
-                <button
-                  onClick={() => setValidationWeek(9)}
-                  style={navButtonStyle(validationWeek === 9)}
-                >
-                  Hafta 9: GraphQL & Zod Yanıt Doğrulama
-                </button>
-                <button
-                  onClick={() => setValidationWeek(10)}
-                  style={navButtonStyle(validationWeek === 10)}
-                >
-                  Hafta 10: Şema Yönetimi & Final Projesi
-                </button>
+                
               </div>
             </div>
 
@@ -569,6 +489,10 @@ export default function App() {
             )}
 
             {validationWeek === 5 && (
+              <RealtimeDataStreamLab />
+            )}
+
+            {validationWeek === 5 && (
               <ValidationPipelineLab />
             )}
 
@@ -576,17 +500,7 @@ export default function App() {
               <DataStorageArchitectureLab />
             )}
 
-            {validationWeek === 8 && (
-              <RealtimeStreamsLab />
-            )}
-
-            {validationWeek === 9 && (
-              <GraphQLZodLab />
-            )}
-
-            {validationWeek === 10 && (
-              <SchemaArchitectureLab />
-            )}
+           
           </div>
         )}
 
