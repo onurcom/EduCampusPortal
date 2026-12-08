@@ -462,12 +462,7 @@ export default function App() {
                 >
                   Hafta 7: Veri Depolama & Lakehouse
                 </button>
-                <button
-                  onClick={() => setValidationWeek(8)}
-                  style={navButtonStyle(validationWeek === 8)}
-                >
-                  Hafta 8: WebSocket & SSE Akışları
-                </button>
+                
                 
               </div>
             </div>
