@@ -201,10 +201,19 @@ export default function App() {
         return {
           courseName,
           weekText: 'Hafta 5 - Veri Geçerleme Mimarileri ve Hata Yönetimi',
-          componentName: 'ValidationPipelineLab',
+          componentName: 'ValidationPipelineLab', 
           filePath: 'src/components/ValidationPipelineLab.jsx'
         };
       }
+      if (validationWeek === 6) {
+        return {
+          courseName,
+          weekText: 'Hafta 6 - Veri Geçerleme Mimarileri ve Hata Yönetimi',
+          componentName: 'DataCleansingEnrichmentLab',
+          filePath: 'src/components/DataCleansingEnrichmentLab.jsx'
+        };
+      }
+      
       if (validationWeek === 7) {
         return {
           courseName,
