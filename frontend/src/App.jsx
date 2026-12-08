@@ -224,9 +224,9 @@ export default function App() {
       if (validationWeek === 8) {
         return {
           courseName,
-          weekText: 'Hafta 8 - WebSocket ve SSE ile Gerçek Zamanlı Veri Akışı',
-          componentName: 'RealtimeStreamsLab',
-          filePath: 'src/components/RealtimeStreamsLab.jsx'
+          weekText: 'Hafta 8 - Sayfalama (Paging), Infinite Scroll ve Veri Önbellekleme (Caching)',
+          componentName: 'PagingInfiniteScrollCachingLab',
+          filePath: 'src/components/PagingInfiniteScrollCachingLab.jsx'
         };
       }
       if (validationWeek === 9) {
@@ -537,7 +537,7 @@ export default function App() {
                   onClick={() => setValidationWeek(8)}
                   style={navButtonStyle(validationWeek === 8)}
                 >
-                  Hafta 8: WebSocket & SSE Akışları
+                  Hafta 8: Sayfalama (Paging), Infinite Scroll ve Veri Önbellekleme (Caching)
                 </button>
                 <button
                   onClick={() => setValidationWeek(9)}
@@ -576,7 +576,7 @@ export default function App() {
             )}
 
             {validationWeek === 8 && (
-              <RealtimeStreamsLab />
+              <PagingInfiniteScrollCachingLab />
             )}
 
             {validationWeek === 9 && (
