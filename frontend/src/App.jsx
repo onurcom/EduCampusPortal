@@ -13,9 +13,7 @@ import { BotProtectionLab } from './components/BotProtectionLab';
 import { SqlInjectionLab } from './components/SqlInjectionLab';
 import { SecureCommunicationLab } from './components/SecureCommunicationLab';
 import { FileUploadSecurityLab } from './components/FileUploadSecurityLab';
-import { AuthorizationSessionLab } from './components/AuthorizationSessionLab';
-import { PasswordSecurityLab } from './components/PasswordSecurityLab';
-import { SecurityTestingLab } from './components/SecurityTestingLab';
+
 
 // Veri Doğrulama Bileşenleri
 import { AxiosZodLab } from './components/AxiosZodLab';
@@ -24,8 +22,7 @@ import { CsvJsonXmlImportLab } from './components/CsvJsonXmlImportLab';
 import { ValidationPipelineLab } from './components/ValidationPipelineLab';
 import { DataStorageArchitectureLab } from './components/DataStorageArchitectureLab';
 import { RealtimeStreamsLab } from './components/RealtimeStreamsLab';
-import { GraphQLZodLab } from './components/GraphQLZodLab';
-import { SchemaArchitectureLab } from './components/SchemaArchitectureLab';
+
 
 export default function App() {
   const [selectedCourse, setSelectedCourse] = useState('web-security');
