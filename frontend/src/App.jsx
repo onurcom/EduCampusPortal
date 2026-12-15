@@ -23,7 +23,6 @@ import { CsvJsonXmlImportLab } from './components/CsvJsonXmlImportLab';
 import { ValidationPipelineLab } from './components/ValidationPipelineLab';
 import { DataStorageArchitectureLab } from './components/DataStorageArchitectureLab';
 import { RealtimeStreamsLab } from './components/RealtimeStreamsLab';
-import { SchemaArchitectureLab } from './components/SchemaArchitectureLab';
 
 export default function App() {
   const [selectedCourse, setSelectedCourse] = useState('web-security');
@@ -205,7 +204,7 @@ export default function App() {
       if (validationWeek === 8) {
         return {
           courseName,
-          weekText: 'Hafta 8 - Sayfalama (Paging), Infinite Scroll ve Veri Önbellekleme (Caching)',
+          weekText: 'Hafta 8 - Sayfalama, Infinite Scroll ve Veri Önbellekleme',
           componentName: 'PagingInfiniteScrollCachingLab',
           filePath: 'src/components/PagingInfiniteScrollCachingLab.jsx'
         };
@@ -508,6 +507,10 @@ export default function App() {
             )}
 
             {validationWeek === 5 && (
+              <RealtimeStreamsLab />
+            )}
+
+            {validationWeek === 6 && (
               <ValidationPipelineLab />
             )}
 
