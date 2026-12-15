@@ -23,7 +23,6 @@ import { CsvJsonXmlImportLab } from './components/CsvJsonXmlImportLab';
 import { ValidationPipelineLab } from './components/ValidationPipelineLab';
 import { DataStorageArchitectureLab } from './components/DataStorageArchitectureLab';
 import { RealtimeStreamsLab } from './components/RealtimeStreamsLab';
-import { GraphQLZodLab } from './components/GraphQLZodLab';
 import { SchemaArchitectureLab } from './components/SchemaArchitectureLab';
 
 export default function App() {
@@ -183,8 +182,8 @@ export default function App() {
         return {
           courseName,
           weekText: 'Hafta 5 - WebSocket ve SSE ile Gerçek Zamanlı Veri Akışı',
-          componentName: 'RealtimeDataStreamLab',
-          filePath: 'src/components/RealtimeDataStreamLab.jsx'
+          componentName: 'RealtimeStreamsLab',
+          filePath: 'src/components/RealtimeStreamsLab.jsx'
         };
       }
       if (validationWeek === 6) {
