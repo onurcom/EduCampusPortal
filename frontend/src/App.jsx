@@ -23,6 +23,7 @@ import { CsvJsonXmlImportLab } from './components/CsvJsonXmlImportLab';
 import { ValidationPipelineLab } from './components/ValidationPipelineLab';
 import { DataStorageArchitectureLab } from './components/DataStorageArchitectureLab';
 import { RealtimeStreamsLab } from './components/RealtimeStreamsLab';
+import { PagingInfiniteScrollCachingLab } from './components/PagingInfiniteScrollCachingLab';
 
 export default function App() {
   const [selectedCourse, setSelectedCourse] = useState('web-security');
