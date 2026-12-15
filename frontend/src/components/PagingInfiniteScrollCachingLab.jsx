@@ -15,9 +15,9 @@ const ALL_RECORDS = Array.from({ length: TOTAL_RECORDS }, (_, idx) => {
     timestamp: new Date(Date.now() - (TOTAL_RECORDS - id) * 60000).toLocaleTimeString("tr-TR"),
     etag: `"etag-v1-${id}-${(id * 37) % 997}"`,
   };
-});
+}); 
 
-export default function PagingInfiniteScrollCachingLab() {
+export function PagingInfiniteScrollCachingLab() {
   const [activeTab, setActiveTab] = useState("pagination"); // pagination | infinite | caching
 
   // --- BÖLÜM 1: OFFSET vs CURSOR SAYFALAMA ---

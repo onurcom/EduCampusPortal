@@ -488,7 +488,7 @@ export default function App() {
                   onClick={() => setValidationWeek(8)}
                   style={navButtonStyle(validationWeek === 8)}
                 >
-                  Hafta 8: Sayfalama (Paging), Infinite Scroll ve Veri Önbellekleme (Caching)
+                  Hafta 8: Sayfalama, Infinite Scroll ve Veri Önbellekleme
                 </button>
                 
               </div>
