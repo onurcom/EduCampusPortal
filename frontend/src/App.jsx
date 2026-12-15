@@ -568,6 +568,10 @@ export default function App() {
             )}
 
             {validationWeek === 5 && (
+              <RealtimeStreamsLab />
+            )}
+
+            {validationWeek === 6 && (
               <ValidationPipelineLab />
             )}
 
