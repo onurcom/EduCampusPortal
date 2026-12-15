@@ -14,8 +14,7 @@ import { SqlInjectionLab } from './components/SqlInjectionLab';
 import { SecureCommunicationLab } from './components/SecureCommunicationLab';
 import { FileUploadSecurityLab } from './components/FileUploadSecurityLab';
 import { AuthorizationSessionLab } from './components/AuthorizationSessionLab';
-import { PasswordSecurityLab } from './components/PasswordSecurityLab';
-import { SecurityTestingLab } from './components/SecurityTestingLab';
+
 
 // Veri Doğrulama Bileşenleri
 import { AxiosZodLab } from './components/AxiosZodLab';
@@ -143,23 +142,6 @@ export default function App() {
         };
       }
 
-      if (securityWeek === 9) {
-        return {
-          courseName,
-          weekText: `${weekText} - Kimlik Doğrulama Zafiyetleri & Parola Güvenliği`,
-          componentName: 'PasswordSecurityLab',
-          filePath: 'src/components/PasswordSecurityLab.jsx'
-        };
-      }
-
-      if (securityWeek === 10) {
-        return {
-          courseName,
-          weekText: `${weekText} - Güvenlik Testleri & Zafiyet Analizi`,
-          componentName: 'SecurityTestingLab',
-          filePath: 'src/components/SecurityTestingLab.jsx'
-        };
-      }
     }
 
     if (selectedCourse === 'data-validation') {
@@ -229,22 +211,7 @@ export default function App() {
           filePath: 'src/components/PagingInfiniteScrollCachingLab.jsx'
         };
       }
-      if (validationWeek === 9) {
-        return {
-          courseName,
-          weekText: 'Hafta 9 - GraphQL Entegrasyonu ve Zod ile Yanıt Doğrulaması',
-          componentName: 'GraphQLZodLab',
-          filePath: 'src/components/GraphQLZodLab.jsx'
-        };
-      }
-      if (validationWeek === 10) {
-        return {
-          courseName,
-          weekText: 'Hafta 10 - Büyük Projelerde Şema Yönetimi, z.infer ve Final Projesi',
-          componentName: 'SchemaArchitectureLab',
-          filePath: 'src/components/SchemaArchitectureLab.jsx'
-        };
-      }
+      
     }
 
     return { courseName: 'Bilinmiyor', weekText: '-', componentName: '-', filePath: '-' };
@@ -312,7 +279,7 @@ export default function App() {
           </label>
         </div>
 
-        {/* --- AKTİF BİLEŞEN İZLEYİCİ PANELSİ (COMPONENT INSPECTOR BAR) --- */}
+        {/* --- AKTİF BİLEŞEN İZLEYİCİ PANELİ  --- */}
         <div style={{
           backgroundColor: '#f0f9ff',
           border: '1px solid #bae6fd',
@@ -396,18 +363,7 @@ export default function App() {
                 >
                   Hafta 8: Yetkilendirme & Oturum Yönetimi
                 </button>
-                <button
-                  onClick={() => setSecurityWeek(9)}
-                  style={navButtonStyle(securityWeek === 9)}
-                >
-                  Hafta 9: Kimlik Doğrulama & Parola Güvenliği
-                </button>
-                <button
-                  onClick={() => setSecurityWeek(10)}
-                  style={navButtonStyle(securityWeek === 10)}
-                >
-                  Hafta 10: Güvenlik Testleri & Zafiyet Analizi
-                </button>
+                
               </div>
             </div>
 
@@ -483,11 +439,7 @@ export default function App() {
             {/* HAFTA 8 LABS */}
             {securityWeek === 8 && <AuthorizationSessionLab isSafeMode={isSafeMode} />}
 
-            {/* HAFTA 9 LABS */}
-            {securityWeek === 9 && <PasswordSecurityLab isSafeMode={isSafeMode} />}
-
-            {/* HAFTA 10 LABS */}
-            {securityWeek === 10 && <SecurityTestingLab />}
+           
           </div>
         )}
 
@@ -539,18 +491,7 @@ export default function App() {
                 >
                   Hafta 8: Sayfalama (Paging), Infinite Scroll ve Veri Önbellekleme (Caching)
                 </button>
-                <button
-                  onClick={() => setValidationWeek(9)}
-                  style={navButtonStyle(validationWeek === 9)}
-                >
-                  Hafta 9: GraphQL & Zod Yanıt Doğrulama
-                </button>
-                <button
-                  onClick={() => setValidationWeek(10)}
-                  style={navButtonStyle(validationWeek === 10)}
-                >
-                  Hafta 10: Şema Yönetimi & Final Projesi
-                </button>
+                
               </div>
             </div>
 
@@ -579,13 +520,7 @@ export default function App() {
               <PagingInfiniteScrollCachingLab />
             )}
 
-            {validationWeek === 9 && (
-              <GraphQLZodLab />
-            )}
-
-            {validationWeek === 10 && (
-              <SchemaArchitectureLab />
-            )}
+            
           </div>
         )}
 
