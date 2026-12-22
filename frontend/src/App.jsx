@@ -15,7 +15,6 @@ import { SecureCommunicationLab } from './components/SecureCommunicationLab';
 import { FileUploadSecurityLab } from './components/FileUploadSecurityLab';
 import { AuthorizationSessionLab } from './components/AuthorizationSessionLab';
 import { PasswordSecurityLab } from './components/PasswordSecurityLab';
-import { SecurityTestingLab } from './components/SecurityTestingLab';
 
 // Veri Doğrulama Bileşenleri
 import { AxiosZodLab } from './components/AxiosZodLab';
@@ -24,7 +23,6 @@ import { CsvJsonXmlImportLab } from './components/CsvJsonXmlImportLab';
 import { ValidationPipelineLab } from './components/ValidationPipelineLab';
 import { DataStorageArchitectureLab } from './components/DataStorageArchitectureLab';
 import { RealtimeStreamsLab } from './components/RealtimeStreamsLab';
-import { GraphQLZodLab } from './components/GraphQLZodLab';
 import { SchemaArchitectureLab } from './components/SchemaArchitectureLab';
 
 export default function App() {
@@ -151,15 +149,6 @@ export default function App() {
           filePath: 'src/components/PasswordSecurityLab.jsx'
         };
       }
-
-      if (securityWeek === 10) {
-        return {
-          courseName,
-          weekText: `${weekText} - Güvenlik Testleri & Zafiyet Analizi`,
-          componentName: 'SecurityTestingLab',
-          filePath: 'src/components/SecurityTestingLab.jsx'
-        };
-      }
     }
 
     if (selectedCourse === 'data-validation') {
@@ -229,18 +218,11 @@ export default function App() {
           filePath: 'src/components/PagingInfiniteScrollCachingLab.jsx'
         };
       }
+
       if (validationWeek === 9) {
         return {
           courseName,
-          weekText: 'Hafta 9 - GraphQL Entegrasyonu ve Zod ile Yanıt Doğrulaması',
-          componentName: 'GraphQLZodLab',
-          filePath: 'src/components/GraphQLZodLab.jsx'
-        };
-      }
-      if (validationWeek === 10) {
-        return {
-          courseName,
-          weekText: 'Hafta 10 - Büyük Projelerde Şema Yönetimi, z.infer ve Final Projesi',
+          weekText: 'Hafta 9 - Büyük Projelerde Şema Yönetimi ve z.infer',
           componentName: 'SchemaArchitectureLab',
           filePath: 'src/components/SchemaArchitectureLab.jsx'
         };
@@ -402,12 +384,7 @@ export default function App() {
                 >
                   Hafta 9: Kimlik Doğrulama & Parola Güvenliği
                 </button>
-                <button
-                  onClick={() => setSecurityWeek(10)}
-                  style={navButtonStyle(securityWeek === 10)}
-                >
-                  Hafta 10: Güvenlik Testleri & Zafiyet Analizi
-                </button>
+             
               </div>
             </div>
 
@@ -486,8 +463,6 @@ export default function App() {
             {/* HAFTA 9 LABS */}
             {securityWeek === 9 && <PasswordSecurityLab isSafeMode={isSafeMode} />}
 
-            {/* HAFTA 10 LABS */}
-            {securityWeek === 10 && <SecurityTestingLab />}
           </div>
         )}
 
@@ -539,17 +514,12 @@ export default function App() {
                 >
                   Hafta 8: Sayfalama (Paging), Infinite Scroll ve Veri Önbellekleme (Caching)
                 </button>
+          
                 <button
                   onClick={() => setValidationWeek(9)}
                   style={navButtonStyle(validationWeek === 9)}
                 >
-                  Hafta 9: GraphQL & Zod Yanıt Doğrulama
-                </button>
-                <button
-                  onClick={() => setValidationWeek(10)}
-                  style={navButtonStyle(validationWeek === 10)}
-                >
-                  Hafta 10: Şema Yönetimi & Final Projesi
+                  Hafta 9: Şema Yönetimi
                 </button>
               </div>
             </div>
@@ -584,10 +554,6 @@ export default function App() {
             )}
 
             {validationWeek === 9 && (
-              <GraphQLZodLab />
-            )}
-
-            {validationWeek === 10 && (
               <SchemaArchitectureLab />
             )}
           </div>
