@@ -35,68 +35,7 @@ const userResponseSchema = identitySchema.merge(profileSchema).extend({
   createdAt: z.string().datetime()
 }).strict();
 
-const inferTypesExample = `// Ortak, küçük şemalar: schemas/user.schema.ts
-export const IdentitySchema = z.object({
-  email: z.string().email().transform((value) => value.toLowerCase()),
-  role: z.enum(['STUDENT', 'INSTRUCTOR'])
-});
 
-export const ProfileSchema = z.object({
-  fullName: z.string().trim().min(2),
-  department: z.enum(['Bilgisayar', 'Matematik', 'Tasarım'])
-});
-
-export const CreateUserInputSchema = IdentitySchema
-  .merge(ProfileSchema)
-  .extend({
-    password: z.string().min(8),
-    confirmPassword: z.string()
-  })
-  .superRefine((value, context) => {
-    if (value.password !== value.confirmPassword) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['confirmPassword'],
-        message: 'Parolalar eşleşmiyor.'
-      });
-    }
-  })
-  .transform(({ confirmPassword, ...user }) => user);
-
-// Input: API/formdan gelen ham şekil
-export type CreateUserInput =
-  z.input<typeof CreateUserInputSchema>;
-
-// Output: doğrulanıp dönüştürülen güvenilir şekil
-export type CreateUser =
-  z.output<typeof CreateUserInputSchema>;`;
-
-const interceptorExample = `// Axios yanıtını uygulama state'ine girmeden doğrula
-api.interceptors.response.use((response) => {
-  if (response.config.url === '/users') {
-    const parsed = UserResponseSchema.safeParse(response.data);
-
-    if (!parsed.success) {
-      return Promise.reject(
-        new ApiValidationError(parsed.error.issues)
-      );
-    }
-
-    response.data = parsed.data;
-  }
-
-  return response;
-});`;
-
-const formPerformanceExample = `// Büyük form: bütün alanları her tuşta yeniden doğrulamayın.
-const form = useForm({
-  resolver: zodResolver(CreateUserInputSchema),
-  mode: 'onBlur',
-  reValidateMode: 'onChange'
-});
-
-// Bölümlere ayırın; alan bazında hata ve doğrulama gösterin.
-const emailError = form.formState.errors.email?.message;`;
 
 const initialValues = {
   email: 'ADA@EXAMPLE.EDU',
@@ -202,7 +141,7 @@ export function SchemaArchitectureLab() {
     <div>
       <div style={headerStyle}>
         <h2 style={{ margin: 0, color: '#111827', fontSize: '18px' }}>
-          Hafta 10: Büyük Projelerde Şema Yönetimi, z.infer ve Final Projesi
+          Hafta 9: Büyük Projelerde Şema Yönetimi, z.infer
         </h2>
         <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '13px', lineHeight: 1.55 }}>
           Modüler Zod şemalarını birleştirin; form girdisini doğrulayın ve dönüştürün;
@@ -287,23 +226,6 @@ export function SchemaArchitectureLab() {
         )}
       </section>
 
-      <section style={panelStyle}>
-        <h3 style={panelTitleStyle}>Modüler şemalar + z.input / z.output</h3>
-        <CodeBlock code={inferTypesExample} />
-      </section>
-
-      <section style={codeGridStyle}>
-        <div style={panelStyle}>
-          <h3 style={panelTitleStyle}>Axios response interceptor</h3>
-          <p style={smallTextStyle}>Bozuk veya eksik API verisi uygulama state'ine girmeden doğrulama hatası üretir.</p>
-          <CodeBlock code={interceptorExample} />
-        </div>
-        <div style={panelStyle}>
-          <h3 style={panelTitleStyle}>Büyük form performansı</h3>
-          <p style={smallTextStyle}>Her tuşta tüm formu çalıştırmak yerine blur ve alan bazlı doğrulamayı tercih edin.</p>
-          <CodeBlock code={formPerformanceExample} />
-        </div>
-      </section>
 
       <section style={panelStyle}>
         <div style={sectionHeaderStyle}>
